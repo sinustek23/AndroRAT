@@ -214,26 +214,35 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
+    # Rationale for optimization:
+    # Using `"".join()` on a list of strings is significantly more efficient
+    # than repeated string concatenation (`+=`) in a loop.
+    # Each concatenation creates a new string object, leading to quadratic time complexity.
+    # Appending to a list and then joining is a linear time operation.
+    buff = []
     data = ""
     while "END123" not in data:
         data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+        buff.append(data)
+    return "".join(buff)
 
 
 def recvallShell(sock):
-    buff=""
+    # Rationale for optimization:
+    # Using `"".join()` on a list of strings is significantly more efficient
+    # than repeated string concatenation (`+=`) in a loop.
+    # Each concatenation creates a new string object, leading to quadratic time complexity.
+    # Appending to a list and then joining is a linear time operation.
+    buff = []
     data = ""
     ready = select.select([sock], [], [], 3)
     while "END123" not in data:
         if ready[0]:
             data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            buff.append(data)
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return "".join(buff)
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
