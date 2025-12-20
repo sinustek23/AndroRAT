@@ -2,3 +2,7 @@
 /Dumps
 /karma.apk
 /test.py
+*.log
+*.apk
+Compiled_apk/build/
+*.dex
