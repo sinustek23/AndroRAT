@@ -1,0 +1,3 @@
+## 2024-05-20 - Inefficient String Concatenation in Data Receiving Loops
+**Learning:** The `recvall` and `recvallShell` functions in `utils.py` use `+=` for string concatenation within a `while` loop. This is a common performance anti-pattern in Python as it creates a new string object in memory for each concatenation, leading to quadratic time complexity and high memory usage, especially when handling large data streams.
+**Action:** Always use a list to collect string chunks and call `"".join()` at the end to combine them. This is a much more efficient approach as it avoids the creation of intermediate string objects and has a linear time complexity. I will apply this optimization to both functions.
