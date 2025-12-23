@@ -1,4 +1,5 @@
 /__pycache__
 /Dumps
-/karma.apk
+*.apk
 /test.py
+Compiled_apk/build/

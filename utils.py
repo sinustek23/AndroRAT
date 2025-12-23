@@ -214,26 +214,33 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
+    # This function receives data from a socket in chunks and concatenates them.
+    # The original implementation used string concatenation (`+=`), which is inefficient
+    # as it creates a new string object in memory for each concatenation.
+    # This optimization uses a list to store the chunks and then joins them at the end,
+    # which is much more efficient.
+    buff = []
     data = ""
     while "END123" not in data:
         data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+        buff.append(data)
+    return "".join(buff)
 
 
 def recvallShell(sock):
-    buff=""
+    # This function is similar to recvall, but with a timeout.
+    # The original implementation also used inefficient string concatenation.
+    # This optimization uses a list to store the chunks and then joins them at the end.
+    buff = []
     data = ""
     ready = select.select([sock], [], [], 3)
     while "END123" not in data:
         if ready[0]:
             data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            buff.append(data)
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return "".join(buff)
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
