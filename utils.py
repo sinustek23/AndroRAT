@@ -214,26 +214,28 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
+    # Use a list and .join() for efficient string building in a loop.
+    buff = []
     data = ""
     while "END123" not in data:
         data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+        buff.append(data)
+    return "".join(buff)
 
 
 def recvallShell(sock):
-    buff=""
+    # Use a list and .join() for efficient string building in a loop.
+    buff = []
     data = ""
     ready = select.select([sock], [], [], 3)
     while "END123" not in data:
         if ready[0]:
             data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            buff.append(data)
         else:
             buff="bogus"
             return buff
-    return buff
+    return "".join(buff)
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
