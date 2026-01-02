@@ -214,26 +214,35 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # Performance: Use a bytearray to accumulate data chunks for efficiency instead of slow string concatenation.
+    buff = bytearray()
+    while True:
+        data = sock.recv(4096)
+        if not data:  # If the connection is closed, break the loop.
+            break
+        buff.extend(data)
+        if b"END123" in buff:  # Check for the terminator in the entire buffer.
+            break
+    return buff.decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    # Performance: Use a bytearray for efficient buffer building.
+    # Bug fix: Moved select() inside the loop to correctly handle timeouts on each read.
+    buff = bytearray()
+    while True:
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096)
+            if not data:  # Handle closed connection
+                return ""  # Return empty string to signify connection loss.
+            buff.extend(data)
+            if b"END123" in buff:  # Check for the terminator in the entire buffer.
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # Timeout occurred, return bogus as per original logic.
+            return "bogus"
+    return buff.decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
