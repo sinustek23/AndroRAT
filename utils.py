@@ -214,26 +214,42 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    """
+    Receives all data from a socket until a terminator is found.
+    This function is optimized for performance by using a bytearray for buffer accumulation,
+    which avoids the overhead of repeated string concatenations. It also fixes a bug
+    where the terminator was checked in the last chunk received instead of the entire buffer.
+    """
+    buff = bytearray()
+    while b"END123" not in buff:
+        data = sock.recv(4096)
+        if not data:
+            # Connection closed prematurely
+            break
+        buff.extend(data)
+    return buff.decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    """
+    Receives all data from a shell socket until a terminator is found, with a timeout.
+    This function is optimized for performance by using a bytearray and handles timeouts correctly
+    by checking the socket readiness on each iteration. It also fixes a critical bug where the
+    terminator was only checked in the last received chunk, and the select call was outside the loop.
+    """
+    buff = bytearray()
+    while b"END123" not in buff:
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096)
+            if not data:
+                # Connection closed prematurely
+                return ""
+            buff.extend(data)
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # Timeout occurred
+            return "bogus"
+    return buff.decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
