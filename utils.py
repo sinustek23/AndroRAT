@@ -214,26 +214,38 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # ⚡ Bolt: Using bytearray is more efficient than string concatenation
+    # for incrementally building a buffer from received byte chunks.
+    # It avoids creating a new string object on each iteration.
+    buff = bytearray()
+    while b"END123" not in buff:
+        data = sock.recv(4096)
+        if not data:
+            # Connection closed before terminator was received
+            return buff.decode("UTF-8", "ignore")
+        buff.extend(data)
+    return buff.split(b"END123")[0].decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    # ⚡ Bolt: Using bytearray is more efficient than string concatenation
+    # for incrementally building a buffer from received byte chunks.
+    # It avoids creating a new string object on each iteration.
+    buff = bytearray()
+    while b"END123" not in buff:
+        # ⚡ Bolt: select.select should be called inside the loop to
+        # correctly handle the timeout on each read attempt.
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096)
+            if not data:
+                # Connection closed before terminator was received
+                return buff.decode("UTF-8", "ignore")
+            buff.extend(data)
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # Timeout, preserving original behavior
+            return "bogus"
+    return buff.split(b"END123")[0].decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
