@@ -214,26 +214,39 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # Bolt ⚡: In Python, strings are immutable. Using += in a loop to build a
+    # string is inefficient because it creates a new string and copies the
+    # content on each iteration, leading to O(n^2) complexity. By appending
+    # chunks to a list and using "".join() at the end, we can build the string
+    # in nearly linear time, which is significantly faster for large amounts of
+    # data.
+    buff = []
+    while True:
+        data = sock.recv(4096).decode("UTF-8", "ignore")
+        buff.append(data)
+        if "END123" in data:
+            break
+    return "".join(buff)
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    # Bolt ⚡: In Python, strings are immutable. Using += in a loop to build a
+    # string is inefficient because it creates a new string and copies the
+    # content on each iteration, leading to O(n^2) complexity. By appending
+    # chunks to a list and using "".join() at the end, we can build the string
+    # in nearly linear time, which is significantly faster for large amounts of
+    # data.
+    buff = []
+    while True:
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096).decode("UTF-8", "ignore")
+            buff.append(data)
+            if "END123" in data:
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return "".join(buff)
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")

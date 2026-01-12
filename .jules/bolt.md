@@ -1,0 +1,3 @@
+## 2024-05-20 - Inefficient String Concatenation in Loops
+**Learning:** The `recvall` and `recvallShell` functions in `utils.py` use repeated string concatenation (`+=`) within a `while` loop to build a buffer from socket data. This is a common performance anti-pattern in Python, leading to O(n^2) complexity because strings are immutable, and each concatenation creates a new string and copies the old content.
+**Action:** Refactor these functions to append incoming data chunks to a list and then use `''.join()` at the end to construct the final string. This is a much more efficient, near-linear time operation.
