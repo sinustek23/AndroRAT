@@ -214,26 +214,47 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # ⚡ Bolt: Use bytearray for efficient buffer building.
+    # This avoids O(n^2) string concatenation in a loop and is significantly faster
+    # for receiving large amounts of data, like files or images.
+    buff = bytearray()
+    while True:
+        data = sock.recv(4096)
+        if not data:
+            break # Connection closed
+        buff.extend(data)
+        if b"END123" in buff:
+            break
+    # ⚡ Bolt: Decode and remove the terminator before returning.
+    decoded_buff = buff.decode("UTF-8", "ignore")
+    terminator = "END123"
+    if terminator in decoded_buff:
+        return decoded_buff.split(terminator)[0]
+    return decoded_buff
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    # ⚡ Bolt: Use bytearray for efficient buffer building and corrected select logic.
+    # The select call is now inside the loop to handle timeouts correctly on each read.
+    buff = bytearray()
+    while True:
+        ready = select.select([sock], [], [], 3) # 3-second timeout
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096)
+            if not data:
+                break # Connection closed
+            buff.extend(data)
+            if b"END123" in buff:
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # Timeout occurred
+            return "bogus" # Maintain original timeout behavior
+    # ⚡ Bolt: Decode and remove the terminator before returning.
+    decoded_buff = buff.decode("UTF-8", "ignore")
+    terminator = "END123"
+    if terminator in decoded_buff:
+        return decoded_buff.split(terminator)[0]
+    return decoded_buff
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
