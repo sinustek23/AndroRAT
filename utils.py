@@ -214,26 +214,38 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # ⚡ Bolt: Optimized with bytearray for better performance.
+    # Using bytearray is more efficient than string concatenation because it's a mutable
+    # sequence of bytes, avoiding the creation of a new string in memory on each append.
+    buff = bytearray()
+    terminator = b"END123"
+    while terminator not in buff:
+        chunk = sock.recv(4096)
+        if not chunk:
+            # Connection closed prematurely
+            break
+        buff.extend(chunk)
+    return buff.decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    # ⚡ Bolt: Optimized with bytearray for better performance.
+    # Using bytearray is more efficient than string concatenation because it's a mutable
+    # sequence of bytes, avoiding the creation of a new string in memory on each append.
+    buff = bytearray()
+    terminator = b"END123"
+    while terminator not in buff:
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            chunk = sock.recv(4096)
+            if not chunk:
+                # Connection closed prematurely
+                break
+            buff.extend(chunk)
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # Timeout occurred
+            return "bogus"
+    return buff.decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
@@ -268,7 +280,7 @@ def stopVideo(client):
         try:
             videoData = base64.b64decode(data)
             video.write(videoData)
-            print(stdOutput("success")+"Succesfully Saved in \033[1m\033[32m"+getpwd(filename))
+            print(stdOutput("success")+"Succesfully Saved in \033[1m\032m"+getpwd(filename))
         except binascii.Error:
             flag = 1
             print(stdOutput("error")+"Not able to decode the Video File\n")
