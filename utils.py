@@ -214,26 +214,48 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # ⚡ Bolt: Using bytearray for performance.
+    # In-place extension of a mutable bytearray is much more memory-efficient
+    # than repeated string concatenation, which creates a new string object
+    # on each iteration. This is critical when receiving large payloads.
+    buff = bytearray()
+    while True:
+        data = sock.recv(4096)
+        # If sock.recv() returns an empty bytes object, it means the
+        # client has disconnected.
+        if not data:
+            break
+        buff.extend(data)
+        # Check for the terminator in the entire buffer, not just the last
+        # received chunk. This is more robust.
+        if b"END123" in buff:
+            break
+    return buff.decode("UTF-8","ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    # ⚡ Bolt: Using bytearray for performance.
+    # Switched from string concatenation to a mutable bytearray to avoid
+    # repeated memory allocations, significantly improving performance for
+    # large data streams.
+    buff = bytearray()
+    while True:
+        # The select call MUST be inside the loop to ensure we check the
+        # socket state before each read attempt.
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096)
+            # An empty recv() result means the connection was closed.
+            if not data:
+                break
+            buff.extend(data)
+            # Check for the terminator in the entire buffer for robustness.
+            if b"END123" in buff:
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # select() timed out. The connection is idle or unresponsive.
+            return "bogus"
+    return buff.decode("UTF-8","ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
