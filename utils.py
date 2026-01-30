@@ -214,26 +214,31 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    buff = bytearray()
+    while True:
+        data = sock.recv(4096)
+        if not data:
+            break
+        buff.extend(data)
+        if b"END123" in buff:
+            break
+    return buff.replace(b"END123", b"").decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    buff = bytearray()
+    while True:
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            data = sock.recv(4096)
+            if not data:
+                break
+            buff.extend(data)
+            if b"END123" in buff:
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return buff.replace(b"END123", b"").decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
