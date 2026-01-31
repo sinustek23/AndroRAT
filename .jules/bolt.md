@@ -1,0 +1,3 @@
+## 2025-05-22 - [Buffer Search Complexity in Socket Reception]
+**Learning:** Searching an entire growing buffer for a terminator on every chunk reception leads to O(n^2) complexity, which can be devastating for large data transfers (e.g., images/videos in AndroRAT). Even slicing a buffer like `buff[-4102:]` can introduce significant overhead due to memory copying if done thousands of times.
+**Action:** Always check for the terminator only in the latest received chunk and the immediate boundary with the previous chunk (e.g., `if b"END123" in chunk or b"END123" in (last_chunk[-6:] + chunk[:6])`). This ensures O(1) search per chunk and O(n) overall.
