@@ -214,26 +214,39 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    # Use a list to collect chunks and join them at the end for better performance.
+    # This avoids repeated re-allocations of a large buffer.
+    chunks = []
+    last_chunk = b""
+    while True:
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        # Check for terminator in current chunk OR split across boundary with previous chunk.
+        if b"END123" in chunk or b"END123" in (last_chunk[-6:] + chunk[:6]):
+            break
+        last_chunk = chunk
+    return b"".join(chunks).decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    chunks = []
+    last_chunk = b""
+    while True:
+        # Call select inside the loop to correctly handle timeouts for each read attempt.
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            if b"END123" in chunk or b"END123" in (last_chunk[-6:] + chunk[:6]):
+                break
+            last_chunk = chunk
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return b"".join(chunks).decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
