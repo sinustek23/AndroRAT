@@ -214,26 +214,46 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    """
+    ⚡ Bolt: Optimized data reception to avoid O(n^2) string concatenation
+    and fixed multibyte decoding/split terminator bugs.
+    """
+    chunks = []
+    while True:
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        # Check for terminator in current chunk
+        if b"END123" in chunk:
+            break
+        # Check for split terminator across chunk boundaries
+        if len(chunks) > 1 and b"END123" in (chunks[-2][-6:] + chunks[-1][:6]):
+            break
+    return b"".join(chunks).decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    """
+    ⚡ Bolt: Optimized data reception and fixed select timeout bug
+    by calling select inside the loop.
+    """
+    chunks = []
+    while True:
+        # Call select inside the loop to respect timeout on every read attempt
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            if b"END123" in chunk:
+                break
+            if len(chunks) > 1 and b"END123" in (chunks[-2][-6:] + chunks[-1][:6]):
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return b"".join(chunks).decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
