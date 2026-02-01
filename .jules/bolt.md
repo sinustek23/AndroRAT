@@ -1,0 +1,3 @@
+## 2025-05-14 - [Socket Buffer Optimization & Correctness]
+**Learning:** Python's string concatenation (+=) is highly optimized in CPython 3.8+ when no other references exist, making it sometimes faster than list joining in micro-benchmarks. However, premature decoding of socket chunks leads to data corruption with multibyte characters (UTF-8) and fails to handle split terminators correctly.
+**Action:** Always assemble the full byte buffer using a list of chunks before decoding, and implement boundary checks for terminators to ensure robustness even if micro-benchmarks are inconclusive on performance for small data sizes.
