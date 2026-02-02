@@ -214,26 +214,52 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    """
+    Receives all data from the socket until the 'END123' terminator is found.
+    Optimization: Uses a list of bytes to avoid O(n^2) string concatenation
+    and only decodes at the end to prevent UTF-8 corruption from split characters.
+    """
+    chunks = []
+    last_bytes = b""
+    while True:
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        # Check if terminator is in current chunk or split across chunks
+        if b"END123" in (last_bytes + chunk):
+            break
+        last_bytes = (last_bytes + chunk)[-5:]
+    return b"".join(chunks).decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    """
+    Receives all data from the socket with a 3-second timeout until 'END123' is found.
+    Optimization: Similar to recvall, uses bytes and list accumulation.
+    Fix: Moves select inside the loop to ensure the timeout applies to each read attempt.
+    """
+    chunks = []
+    last_bytes = b""
+    while True:
+        # Wait for data to be ready with a 3-second timeout
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            if b"END123" in (last_bytes + chunk):
+                break
+            last_bytes = (last_bytes + chunk)[-5:]
         else:
-            buff="bogus"
-            return buff
-    return buff
+            # If no data is received and we haven't started receiving anything, return 'bogus'
+            # to match original behavior for initial timeout.
+            if not chunks:
+                return "bogus"
+            # If we were already receiving data, we stop and return what we have
+            break
+    return b"".join(chunks).decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")

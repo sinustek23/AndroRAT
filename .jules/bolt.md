@@ -1,0 +1,3 @@
+## 2025-05-14 - [Python String Concatenation Optimization]
+**Learning:** Modern Python (3.8+) has optimized `s += t` to be O(n) in many cases where `s` is the only reference. However, list-based accumulation (`"".join(chunks)`) remains the standard and is generally more reliable across different Python implementations and complex code paths where multiple references might exist. More importantly, accumulating bytes instead of strings avoids redundant decoding and potential UTF-8 character corruption when a character is split across TCP packets.
+**Action:** Use list-based accumulation for building large buffers from socket chunks, and prefer accumulating bytes over strings for correctness and performance.
