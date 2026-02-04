@@ -110,7 +110,11 @@ def getImage(client):
     flag=0
     filename ="Dumps"+direc+"Image_"+timestr+'.jpg'
     imageBuffer=recvall(client) 
-    imageBuffer = imageBuffer.strip().replace("END123","").strip()
+    # Optimized: Use endswith and slicing instead of O(N) replace
+    imageBuffer = imageBuffer.strip()
+    if imageBuffer.endswith("END123"):
+        imageBuffer = imageBuffer[:-6].strip()
+
     if imageBuffer=="":
         print(stdOutput("error")+"Unable to connect to the Camera\n")
         return
@@ -214,26 +218,41 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    """
+    Receives all data from the socket until the 'END123' terminator is found.
+    Optimized to use bytearray for efficient buffer accumulation and handle split terminators.
+    """
+    buff = bytearray()
+    while True:
+        chunk = sock.recv(16384)
+        if not chunk:
+            break
+        buff.extend(chunk)
+        # Optimized: check for terminator only in the last received chunk and the boundary
+        if b"END123" in chunk or b"END123" in buff[-11:]:
+            break
+    return buff.decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    """
+    Similar to recvall but with a timeout for shell interactivity.
+    Optimized with select.select inside the loop and bytearray.
+    """
+    buff = bytearray()
+    while True:
+        # Move select inside the loop to handle timeout on each read attempt
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            chunk = sock.recv(16384)
+            if not chunk:
+                break
+            buff.extend(chunk)
+            if b"END123" in chunk or b"END123" in buff[-11:]:
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return buff.decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
@@ -241,7 +260,10 @@ def stopAudio(client):
     data= ""
     flag =0
     data=recvall(client) 
-    data = data.strip().replace("END123","").strip()
+    # Optimized: Use endswith and slicing instead of O(N) replace
+    data = data.strip()
+    if data.endswith("END123"):
+        data = data[:-6].strip()
     filename = "Dumps"+direc+"Audio_"+timestr+".mp3"
     with open(filename, 'wb') as audio:
         try:
@@ -262,7 +284,10 @@ def stopVideo(client):
     data= ""
     flag=0
     data=recvall(client) 
-    data = data.strip().replace("END123","").strip()
+    # Optimized: Use endswith and slicing instead of O(N) replace
+    data = data.strip()
+    if data.endswith("END123"):
+        data = data[:-6].strip()
     filename = "Dumps"+direc+"Video_"+timestr+'.mp4' 
     with open(filename, 'wb') as video:
         try:
