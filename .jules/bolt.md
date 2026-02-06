@@ -1,0 +1,3 @@
+## 2025-05-22 - [Optimized Socket Reception and Terminator Handling]
+**Learning:** Python's string concatenation `s += t` is heavily optimized in modern CPython versions when `s` is not shared, but it can still be a bottleneck for extremely large transfers or when multi-byte UTF-8 characters are split across chunks. More importantly, checking for a terminator in individual chunks fails if the terminator is split across `recv` calls.
+**Action:** Always use `bytearray` for accumulating socket data and implement a boundary check (e.g., `buff[-len(terminator)+1:] + chunk[:len(terminator)-1]`) to safely detect split terminators without searching the entire buffer. Use `.partition()` for efficient O(N) terminator removal from large strings.
